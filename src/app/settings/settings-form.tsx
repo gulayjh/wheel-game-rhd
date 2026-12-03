@@ -20,7 +20,11 @@ const MAX_PRIZES = 10;
 
 // Numbers stay as text while they're being typed.
 type PrizeDraft = { id: string; label: string; limit: string };
-type OptionDraft = PrizeDraft & { chance: string; prizes?: PrizeDraft[] };
+type OptionDraft = PrizeDraft & {
+  chance: string;
+  confetti: boolean;
+  prizes?: PrizeDraft[];
+};
 
 function toDraft(option: Option): OptionDraft {
   return {
@@ -28,6 +32,7 @@ function toDraft(option: Option): OptionDraft {
     label: option.label,
     chance: String(option.chance),
     limit: option.limit === null ? "" : String(option.limit),
+    confetti: option.confetti,
     prizes: option.prizes?.map((p) => ({ ...p, limit: String(p.limit) })),
   };
 }
@@ -38,6 +43,7 @@ function fromDraft(draft: OptionDraft): Option {
     label: draft.label.trim(),
     chance: Number(draft.chance),
     limit: draft.limit === "" ? null : Number(draft.limit),
+    confetti: draft.confetti,
     prizes: draft.prizes?.map((p) => ({
       id: p.id,
       label: p.label.trim(),
@@ -124,18 +130,14 @@ export function SettingsForm({
         Limiti bitən və ya şansı 0% olan seçim çarxda görünmür.
       </p>
 
-      <label className="mt-4 flex w-fit cursor-pointer items-center gap-3 py-2">
-        <input
-          type="checkbox"
-          checked={showLabels}
-          onChange={(e) => {
-            setShowLabels(e.target.checked);
-            setSaved(false);
-          }}
-          className="size-5 accent-cyan"
-        />
-        Mətnləri çarxda göstər
-      </label>
+      <Checkbox
+        label="Mətnləri çarxda göstər"
+        checked={showLabels}
+        onChange={(checked) => {
+          setShowLabels(checked);
+          setSaved(false);
+        }}
+      />
 
       {drafts.map((draft) => (
         <fieldset key={draft.id} className="mt-6 border-t border-muted/30 pt-5">
@@ -187,6 +189,12 @@ export function SettingsForm({
             )}
           </div>
 
+          <Checkbox
+            label="Konfeti"
+            checked={draft.confetti}
+            onChange={(confetti) => update(draft.id, { confetti })}
+          />
+
           {draft.prizes && (
             <PrizeRows
               prizes={draft.prizes}
@@ -226,6 +234,28 @@ export function SettingsForm({
         </button>
       </div>
     </form>
+  );
+}
+
+function Checkbox({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="mt-3 flex w-fit cursor-pointer items-center gap-3 py-2">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-5 accent-cyan"
+      />
+      {label}
+    </label>
   );
 }
 

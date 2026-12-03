@@ -15,6 +15,8 @@ export type Option = {
   chance: number;
   /** How many times it can come up in total; null means no limit. */
   limit: number | null;
+  /** Whether landing on it sets off confetti. */
+  confetti: boolean;
   /** When present, these decide the option's limit instead. */
   prizes?: Prize[];
 };
@@ -25,21 +27,40 @@ export type Won = Record<string, number>;
 export type Result = { option: Option; prize?: Prize };
 
 export const DEFAULT_OPTIONS: Option[] = [
-  { id: "retry", label: "Təkrar cəhd", chance: 20, limit: null },
+  {
+    id: "retry",
+    label: "Təkrar cəhd",
+    chance: 20,
+    limit: null,
+    confetti: false,
+  },
   {
     id: "money",
     label: "Pul uduşu",
     chance: 5,
     limit: null,
+    confetti: true,
     prizes: [
       { id: "azn20", label: "20 AZN", limit: 2 },
       { id: "azn15", label: "15 AZN", limit: 4 },
       { id: "azn10", label: "10 AZN", limit: 5 },
     ],
   },
-  { id: "ticket", label: "Office Runner Ticket", chance: 30, limit: null },
-  { id: "timer", label: "Timer Oyunu", chance: 15, limit: null },
-  { id: "blank", label: "Boşluq", chance: 30, limit: null },
+  {
+    id: "ticket",
+    label: "Office Runner Ticket",
+    chance: 30,
+    limit: null,
+    confetti: true,
+  },
+  {
+    id: "timer",
+    label: "Timer Oyunu",
+    chance: 15,
+    limit: null,
+    confetti: true,
+  },
+  { id: "blank", label: "Boşluq", chance: 30, limit: null, confetti: false },
 ];
 
 export const COLORS: Record<string, { background: string; color: string }> = {
@@ -49,9 +70,6 @@ export const COLORS: Record<string, { background: string; color: string }> = {
   timer: { background: "#fee440", color: "#0b0914" },
   blank: { background: "#00bbf9", color: "#0b0914" },
 };
-
-/** Options that don't win anything, so they get no confetti. */
-export const NO_WIN = ["retry", "blank"];
 
 function parseJson(value: string): unknown {
   try {

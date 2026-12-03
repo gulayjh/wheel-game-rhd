@@ -10,7 +10,6 @@ import {
   draw,
   HIDE_LABELS_COOKIE,
   labelOf,
-  NO_WIN,
   parseOptions,
   parseWon,
   SETTINGS_COOKIE,
@@ -69,7 +68,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
     const timer = setTimeout(
       () => {
         popup.showModal();
-        if (still || NO_WIN.includes(landed.option.id)) return;
+        if (still || !landed.option.confetti) return;
         // Half the sparks take the winning colour, the rest use the palette.
         const color = COLORS[landed.option.id].background;
         const palette = Object.values(COLORS).flatMap((c) => [
