@@ -35,20 +35,27 @@ body {
   border-radius: 50%;
 }
 
+/* Declared as a colour so that it can fade from one to the next. */
+@property --rim {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #00f5d4;
+}
+
 .wheel-rim {
-  border: max(3px, 0.6cqw) solid #00f5d4;
+  border: max(3px, 0.6cqw) solid var(--rim);
   background: #120e24;
   box-shadow:
-    0 0 4cqw -0.5cqw #00f5d4,
-    inset 0 0 4cqw -1cqw #00f5d4;
+    0 0 4cqw -0.5cqw var(--rim),
+    inset 0 0 4cqw -1cqw var(--rim);
 }
 
 /* The brighter glow that pulses while the wheel spins. */
 .wheel-rim::after {
   content: "";
   box-shadow:
-    0 0 9cqw #00f5d4,
-    inset 0 0 5cqw #00f5d4;
+    0 0 9cqw var(--rim),
+    inset 0 0 5cqw var(--rim);
   opacity: 0;
 }
 
@@ -169,6 +176,11 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* As long as a whole spin, so it's turquoise again when the wheel stops. */
+  .is-spinning .wheel-rim {
+    animation: rim-colors 7200ms cubic-bezier(1, 0, 0, 1);
+  }
+
   .is-spinning .wheel-rim::after,
   .is-spinning .peg-glow {
     animation: neon-pulse 900ms ease-in-out infinite;
@@ -217,5 +229,42 @@ body {
 @keyframes result-in {
   from {
     transform: scale(0.85);
+  }
+}
+
+/* The wheel's neon palette. */
+@keyframes rim-colors {
+  8.3% {
+    --rim: #ff007f;
+  }
+  16.7% {
+    --rim: #fee440;
+  }
+  25.0% {
+    --rim: #00bbf9;
+  }
+  33.3% {
+    --rim: #ff7a1a;
+  }
+  41.7% {
+    --rim: #39ff6a;
+  }
+  50.0% {
+    --rim: #e05cff;
+  }
+  58.3% {
+    --rim: #3d5afe;
+  }
+  66.7% {
+    --rim: #c6ff00;
+  }
+  75.0% {
+    --rim: #ff3b3b;
+  }
+  83.3% {
+    --rim: #7df9ff;
+  }
+  91.7% {
+    --rim: #9b5de5;
   }
 }
