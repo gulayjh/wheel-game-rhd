@@ -20,6 +20,7 @@ import {
 const MUTED_COOKIE = "wheel-muted";
 const SPIN_MS = 6500;
 const FULL_TURNS = 6;
+const COLOR_TURNS = 3;
 /** Leaves time to see the shockwave and winning slice before the popup. */
 const POPUP_DELAY_MS = 1200;
 
@@ -117,8 +118,14 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
 
     function frame(now: number) {
       const progress = Math.min(1, Math.max(0, now - startedAt) / duration);
-      const angle = from + distance * ease(progress);
+      const eased = ease(progress);
+      const angle = from + distance * eased;
       wheel!.style.transform = `rotate(${angle}deg)`;
+      // Whole turns of the colour circle, so it ends on the real colours.
+      wheel!.parentElement!.style.setProperty(
+        "--hue",
+        `${eased * COLOR_TURNS * 360}deg`,
+      );
 
       if (dividersPassed(angle) !== passed) {
         passed = dividersPassed(angle);
@@ -335,7 +342,7 @@ function Wheel({
     <div
       ref={ref}
       aria-hidden="true"
-      className="absolute inset-[4%] will-change-transform"
+      className="wheel-disc absolute inset-[4%] will-change-transform"
     >
       <svg viewBox="-500 -500 1000 1000" className="absolute size-full">
         <defs>

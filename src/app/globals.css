@@ -53,6 +53,12 @@ body {
   opacity: 0;
 }
 
+/* --hue is updated on every frame of the spin. */
+.is-spinning .wheel-rim,
+.is-spinning .wheel-disc {
+  filter: hue-rotate(var(--hue, 0deg));
+}
+
 .peg-glow {
   opacity: 0.25;
 }
