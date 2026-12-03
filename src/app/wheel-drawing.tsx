@@ -6,7 +6,7 @@ import type { Slice } from "./wheel";
 // on the pointer, at 3 o'clock, so the winning text reads horizontally.
 const RADIUS = 478;
 const ICONS_AT = 417;
-const ICON_SIZE = 38;
+const ICON_SIZE = 40;
 const LABEL_END = 376;
 /** Just outside the SPIN button. */
 const LABEL_START = 142;
@@ -84,11 +84,13 @@ export function Wheel({
   // over a quarter turn have more room than any text needs.
   const spread = Math.tan((Math.min(45, angle / 2) * Math.PI) / 180);
 
-  const wedge = (i: number) => {
+  /** A slice's outline, or just its first part. */
+  const wedge = (i: number, part = 1) => {
     const start = rimPoint((i - 0.5) * angle);
-    const end = rimPoint((i + 0.5) * angle);
+    const end = rimPoint((i - 0.5 + part) * angle);
     return `M0 0L${start.x} ${start.y}A${RADIUS} ${RADIUS} 0 0 1 ${end.x} ${end.y}Z`;
   };
+  const outlines = slices.map((_, i) => wedge(i)).join("");
   const dimmed = (i: number) =>
     winner === undefined || winner === i ? 1 : 0.3;
 
@@ -104,15 +106,30 @@ export function Wheel({
             <stop offset="0.2" stopColor="#0b0914" stopOpacity="0.45" />
             <stop offset="0.5" stopColor="#0b0914" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="glass-shine" x2="0.3" y2="1">
-            <stop stopColor="#fff" stopOpacity="0.6" />
-            <stop offset="0.5" stopColor="#fff" stopOpacity="0.08" />
-            <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.2" />
-          </linearGradient>
-          <linearGradient id="glass-edge" x2="0.3" y2="1">
-            <stop stopColor="#fff" stopOpacity="0.95" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.35" />
+          {/* The light reflected along one side of each slice. */}
+          <radialGradient
+            id="slice-shine"
+            gradientUnits="userSpaceOnUse"
+            cx="0"
+            cy="0"
+            r={RADIUS}
+          >
+            <stop offset="0.25" stopColor="#fff" stopOpacity="0.08" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0.38" />
+          </radialGradient>
+          <radialGradient id="badge-shadow">
+            <stop offset="0.65" stopColor="#0b0914" stopOpacity="0.6" />
+            <stop offset="1" stopColor="#0b0914" stopOpacity="0" />
+          </radialGradient>
+          {/* Lit from the top left and darker underneath, like a glass bead. */}
+          <radialGradient id="badge" cx="0.35" cy="0.2" r="0.9">
+            <stop stopColor="#fff" stopOpacity="0.55" />
+            <stop offset="0.45" stopColor="#0b0914" stopOpacity="0.4" />
+            <stop offset="1" stopColor="#0b0914" stopOpacity="0.85" />
+          </radialGradient>
+          <linearGradient id="badge-edge" x2="0" y2="1">
+            <stop stopColor="#fff" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0.25" />
           </linearGradient>
         </defs>
 
@@ -123,12 +140,24 @@ export function Wheel({
             style={{
               fill: `var(--slice-${i}-background, ${color.background})`,
             }}
-            stroke="#0b0914"
-            strokeWidth="4"
             opacity={dimmed(i)}
             data-option={option.id}
           />
         ))}
+        <g opacity={winner === undefined ? 1 : 0.4}>
+          {slices.map((_, i) => (
+            <path key={i} d={wedge(i, 0.3)} fill="url(#slice-shine)" />
+          ))}
+          {/* Bright glass edges, with a dark gap between the slices. */}
+          <path
+            d={outlines}
+            fill="none"
+            stroke="#fff"
+            strokeWidth="11"
+            opacity="0.45"
+          />
+        </g>
+        <path d={outlines} fill="none" stroke="#0b0914" strokeWidth="5" />
         <circle r={RADIUS} fill="url(#wheel-shade)" />
 
         {slices.map(({ option, color }, i) => {
@@ -140,23 +169,26 @@ export function Wheel({
               style={{ color: `var(--slice-${i}-text, ${color.color})` }}
               opacity={dimmed(i)}
             >
-              {/* Smoked glass: the slice shows through, with light on top. */}
-              <circle cx={ICONS_AT} r="31" fill="#0b0914" opacity="0.55" />
+              <circle cx={ICONS_AT} cy="6" r="41" fill="url(#badge-shadow)" />
               <circle
                 cx={ICONS_AT}
-                r="31"
-                fill="url(#glass-shine)"
-                stroke="url(#glass-edge)"
-                strokeWidth="2.5"
+                r="32"
+                fill="url(#badge)"
+                stroke="url(#badge-edge)"
+                strokeWidth="3"
               />
-              <OptionIcon
-                icon={option.icon}
-                x={ICONS_AT - ICON_SIZE / 2}
-                y={-ICON_SIZE / 2}
-                width={ICON_SIZE}
-                height={ICON_SIZE}
-                stroke="#fff"
-              />
+              {/* The dark copies underneath make the icon look raised. */}
+              {[4, 2, 0].map((depth) => (
+                <OptionIcon
+                  key={depth}
+                  icon={option.icon}
+                  x={ICONS_AT - ICON_SIZE / 2}
+                  y={depth - ICON_SIZE / 2}
+                  width={ICON_SIZE}
+                  height={ICON_SIZE}
+                  stroke={depth ? "#0b0914" : "#fff"}
+                />
+              ))}
               {!hideLabels && (
                 <g
                   fill="currentColor"
