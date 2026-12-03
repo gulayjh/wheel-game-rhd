@@ -5,6 +5,7 @@ import { useState, type ComponentProps, type FormEvent } from "react";
 import { useCookie, writeCookie } from "../use-cookie";
 import {
   COLORS,
+  DEFAULT_OPTIONS,
   HIDE_LABELS_COOKIE,
   parseOptions,
   parseWon,
@@ -105,14 +106,22 @@ export function SettingsForm({
     setSaved(true);
   }
 
-  function resetCounts() {
+  /** Puts every text, chance, limit, checkbox and count back to its default. */
+  function resetAll() {
     if (
-      confirm(
-        "Bütün sayğaclar sıfırlansın? Çıxmış uduşlar yenidən oyuna qayıdacaq.",
+      !confirm(
+        "Bütün mətnlər, tənzimləmələr və sayğaclar ilkin vəziyyətə qaytarılsın? Çıxmış uduşlar yenidən oyuna qayıdacaq.",
       )
     ) {
-      writeCookie(WON_COOKIE, "{}");
+      return;
     }
+    writeCookie(SETTINGS_COOKIE, "");
+    writeCookie(HIDE_LABELS_COOKIE, "");
+    writeCookie(WON_COOKIE, "");
+    setDrafts(DEFAULT_OPTIONS.map(toDraft));
+    setShowLabels(true);
+    setSaved(false);
+    setCapped(false);
   }
 
   return (
@@ -208,10 +217,10 @@ export function SettingsForm({
       <div className="mt-8 border-t border-muted/30 pt-4">
         <button
           type="button"
-          onClick={resetCounts}
+          onClick={resetAll}
           className="cursor-pointer py-2 underline underline-offset-4 hover:no-underline"
         >
-          Sayğacları sıfırla
+          Hamısını sıfırla
         </button>
       </div>
 
