@@ -11,6 +11,9 @@ export default function Home() {
       <Suspense fallback={null}>
         <SavedGame />
       </Suspense>
+      <footer className="pointer-events-none fixed inset-x-0 bottom-2 text-center text-xs text-muted">
+        Rəqəmsal Həllər Departamenti
+      </footer>
     </main>
   );
 }

@@ -28,9 +28,13 @@ function Arcs({ className }: { className: string }) {
       <path d="M170 0A170 170 0 0 1 0 170" stroke="#00f5d4" opacity="0.7" />
       <path d="M205 0A205 205 0 0 1 0 205" stroke="#00f5d4" opacity="0.25" />
       <path d="M0 0H85A85 85 0 0 1 0 85Z" fill="#9b5de5" opacity="0.35" />
-      <path d="m262 34 26 45h-52Z" stroke="#fee440" opacity="0.7" />
+      {/* On phones, these would be behind the text at the bottom. */}
+      <g className="max-sm:hidden">
+        <path d="m262 34 26 45h-52Z" stroke="#fee440" opacity="0.7" />
+        <path d="M340 24v20M330 34h20" stroke="#00bbf9" />
+      </g>
       <circle cx="46" cy="268" r="16" stroke="#ff007f" opacity="0.8" />
-      <path d="M340 24v20M330 34h20M24 340v20M14 350h20" stroke="#00bbf9" />
+      <path d="M24 340v20M14 350h20" stroke="#00bbf9" />
     </svg>
   );
 }
@@ -48,7 +52,12 @@ function Angles({ className }: { className: string }) {
       <path d="M210 0 400 190" stroke="#ff007f" opacity="0.7" />
       <path d="M170 0 400 230" stroke="#ff007f" opacity="0.25" />
       <path d="M310 0H400V90Z" fill="#00bbf9" opacity="0.3" />
-      <path d="m120 28 18 18-18 18-18-18Z" stroke="#00f5d4" opacity="0.7" />
+      <path
+        d="m120 28 18 18-18 18-18-18Z"
+        stroke="#00f5d4"
+        opacity="0.7"
+        className="max-sm:hidden"
+      />
       <path
         d="M350 280h.01M374 280h.01M350 304h.01M374 304h.01M350 328h.01M374 328h.01"
         stroke="#fee440"
