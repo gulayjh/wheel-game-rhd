@@ -15,14 +15,18 @@ export function readCookie(name: string) {
 export function writeCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
   window.dispatchEvent(new Event(CHANGE_EVENT));
+  // Cookies don't announce changes to other tabs, but a new stored value does.
+  localStorage.setItem(CHANGE_EVENT, String(Math.random()));
 }
 
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGE_EVENT, onChange);
   // Picks up changes made in another tab.
+  window.addEventListener("storage", onChange);
   window.addEventListener("focus", onChange);
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
     window.removeEventListener("focus", onChange);
   };
 }
