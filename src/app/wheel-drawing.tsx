@@ -5,9 +5,9 @@ import type { Slice } from "./wheel";
 // The wheel is drawn in a 1000-unit square centred on 0,0. Slice 0 is centred
 // on the pointer, at 3 o'clock, so the winning text reads horizontally.
 const RADIUS = 478;
-const ICON_SIZE = 52;
-const ICON_START = 392;
-const LABEL_END = 380;
+const ICONS_AT = 417;
+const ICON_SIZE = 38;
+const LABEL_END = 376;
 /** Just outside the SPIN button. */
 const LABEL_START = 142;
 const LINE_HEIGHT = 1.05;
@@ -130,12 +130,20 @@ export function Wheel({
               style={{ color: `var(--slice-${i}-text, ${color.color})` }}
               opacity={dimmed(i)}
             >
+              <circle
+                cx={ICONS_AT}
+                r="31"
+                fill="#0b0914"
+                stroke="#fff"
+                strokeWidth="3"
+              />
               <OptionIcon
                 icon={option.icon}
-                x={ICON_START}
+                x={ICONS_AT - ICON_SIZE / 2}
                 y={-ICON_SIZE / 2}
                 width={ICON_SIZE}
                 height={ICON_SIZE}
+                stroke="#fff"
               />
               {!hideLabels && (
                 <g

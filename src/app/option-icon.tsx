@@ -70,6 +70,60 @@ export const ICONS = {
     name: "Ürək",
     path: "M12 21C5 15.500 2.500 12 2.500 8.500A5 5 0 0 1 12 6.500a5 5 0 0 1 9.500 2C21.500 12 19 15.500 12 21Z",
   },
+  rocket: {
+    name: "Raket",
+    path: "M12 2c4 3 5.500 7 4 13H8C6.500 9 8 5 12 2ZM8 11l-4 4v4l4-2M16 11l4 4v4l-4-2M12 8h.01M10 19l2 3 2-3",
+  },
+  cake: {
+    name: "Tort",
+    path: "M4 12h16v9H4ZM4 16c2 2 4 2 5.300 0 1.300 2 4 2 5.400 0 1.300 2 3.300 2 5.300 0M12 12V7M12 3v.5",
+  },
+  pizza: {
+    name: "Pizza",
+    path: "M3 6c6-4 12-4 18 0l-9 16ZM4.800 9c5-3 9.400-3 14.400 0M10 12.500h.01M14 13h.01M12 16.500h.01",
+  },
+  icecream: { name: "Dondurma", path: "M6 10a6 6 0 0 1 12 0ZM7 10l5 12 5-12" },
+  bag: {
+    name: "Çanta",
+    path: "M5 8h14l1 13H4ZM8.500 11V6.500a3.500 3.500 0 0 1 7 0V11",
+  },
+  percent: {
+    name: "Endirim",
+    path: "M19 5 5 19M9 6.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM20 17.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z",
+  },
+  target: {
+    name: "Hədəf",
+    path: "M21.500 12a9.500 9.500 0 1 1-19 0 9.500 9.500 0 0 1 19 0ZM17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 12h.01",
+  },
+  flag: { name: "Bayraq", path: "M5 22V3c5-2 9 3 14 0v11c-5 3-9-2-14 0" },
+  bell: {
+    name: "Zəng",
+    path: "M6 16v-6a6 6 0 0 1 12 0v6l2 2H4ZM10 21.500h4",
+  },
+  music: {
+    name: "Musiqi",
+    path: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+  },
+  headphones: {
+    name: "Qulaqlıq",
+    path: "M3 18v-5a9 9 0 0 1 18 0v5M3 14h4v7H5a2 2 0 0 1-2-2ZM21 14h-4v7h2a2 2 0 0 0 2-2Z",
+  },
+  phone: {
+    name: "Telefon",
+    path: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM12 18h.01",
+  },
+  bulb: {
+    name: "Lampa",
+    path: "M9 18c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8ZM10 21.500h4",
+  },
+  key: {
+    name: "Açar",
+    path: "M12 15.500a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0ZM10.700 12.300 20 3M16 7l3 3",
+  },
+  tshirt: {
+    name: "Köynək",
+    path: "M8 3 2 7l2.500 4L7 9.500V21h10V9.500l2.500 1.500L22 7l-6-4a4 4 0 0 1-8 0Z",
+  },
 };
 
 export type IconName = keyof typeof ICONS;

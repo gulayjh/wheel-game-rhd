@@ -1,11 +1,13 @@
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { Backdrop } from "./backdrop";
 import { HIDE_LABELS_COOKIE, SETTINGS_COOKIE, WON_COOKIE } from "./wheel";
 import { WheelGame } from "./wheel-game";
 
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center overflow-clip px-5 py-6">
+      <Backdrop />
       <Suspense fallback={null}>
         <SavedGame />
       </Suspense>
