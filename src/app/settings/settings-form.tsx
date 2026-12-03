@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useState, type ComponentProps, type FormEvent } from "react";
+import { ICON_NAMES, ICONS, OptionIcon } from "../option-icon";
 import { useCookie, writeCookie } from "../use-cookie";
 import {
-  COLORS,
+  countLeft,
   DEFAULT_OPTIONS,
   HIDE_LABELS_COOKIE,
+  MAX_OPTIONS,
+  PALETTE,
   parseOptions,
   parseWon,
   SETTINGS_COOKIE,
@@ -14,51 +17,30 @@ import {
   type Option,
 } from "../wheel";
 
-// Browsers drop cookies over 4 KB, so text lengths and prize rows are capped.
+// Browsers drop cookies over 4 KB, so text lengths are capped.
 const MAX_LABEL = 24;
-const MAX_PRIZE_LABEL = 16;
-const MAX_PRIZES = 10;
 
-// Numbers stay as text while they're being typed.
-type PrizeDraft = { id: string; label: string; limit: string };
-type OptionDraft = PrizeDraft & {
-  chance: string;
-  confetti: boolean;
-  prizes?: PrizeDraft[];
-};
+// The count stays as text while it's being typed.
+type Draft = Omit<Option, "count"> & { count: string };
 
-function toDraft(option: Option): OptionDraft {
+function toDraft(option: Option): Draft {
+  return { ...option, count: String(option.count) };
+}
+
+function fromDraft(draft: Draft): Option {
+  return { ...draft, label: draft.label.trim(), count: Number(draft.count) };
+}
+
+function newDraft(drafts: Draft[]): Draft {
+  let number = 1;
+  while (drafts.some((d) => d.label === `SLOT ${number}`)) number++;
   return {
-    id: option.id,
-    label: option.label,
-    chance: String(option.chance),
-    limit: option.limit === null ? "" : String(option.limit),
-    confetti: option.confetti,
-    prizes: option.prizes?.map((p) => ({ ...p, limit: String(p.limit) })),
+    id: Math.random().toString(36).slice(2, 8),
+    label: `SLOT ${number}`,
+    icon: ICON_NAMES[drafts.length],
+    count: "5",
+    confetti: true,
   };
-}
-
-function fromDraft(draft: OptionDraft): Option {
-  return {
-    id: draft.id,
-    label: draft.label.trim(),
-    chance: Number(draft.chance),
-    limit: draft.limit === "" ? null : Number(draft.limit),
-    confetti: draft.confetti,
-    prizes: draft.prizes?.map((p) => ({
-      id: p.id,
-      label: p.label.trim(),
-      limit: Number(p.limit),
-    })),
-  };
-}
-
-function round(value: number) {
-  return Math.round(value * 100) / 100;
-}
-
-function sumChances(drafts: OptionDraft[]) {
-  return round(drafts.reduce((sum, d) => sum + Number(d.chance), 0));
 }
 
 type Props = {
@@ -79,24 +61,20 @@ export function SettingsForm({
   );
   const hideLabels = useCookie(HIDE_LABELS_COOKIE, savedHideLabels);
   const [showLabels, setShowLabels] = useState(hideLabels !== "1");
+  /** The slot whose icon is being chosen. */
+  const [choosing, setChoosing] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [capped, setCapped] = useState(false);
 
-  const total = sumChances(drafts);
+  const left = drafts.map((draft) => countLeft(fromDraft(draft), won));
+  const totalLeft = left.reduce((sum, n) => sum + n, 0);
 
-  function update(id: string, change: Partial<OptionDraft>) {
-    setDrafts(drafts.map((d) => (d.id === id ? { ...d, ...change } : d)));
+  function change(next: Draft[]) {
+    setDrafts(next);
     setSaved(false);
-    setCapped(false);
   }
 
-  /** Never lets the total pass 100%: another chance has to be lowered first. */
-  function updateChance(id: string, value: string) {
-    const room = round(100 - sumChances(drafts.filter((d) => d.id !== id)));
-    const tooHigh = Number(value) > room;
-    const chance = tooHigh ? String(room) : Number(value) < 0 ? "0" : value;
-    update(id, { chance });
-    setCapped(tooHigh);
+  function update(id: string, changes: Partial<Draft>) {
+    change(drafts.map((d) => (d.id === id ? { ...d, ...changes } : d)));
   }
 
   function save(event: FormEvent) {
@@ -106,11 +84,18 @@ export function SettingsForm({
     setSaved(true);
   }
 
-  /** Puts every text, chance, limit, checkbox and count back to its default. */
+  /** Makes everything winnable again without touching the slots themselves. */
+  function resetWon() {
+    if (confirm("Çıxmış uduşlar yenidən oyuna qaytarılsın?")) {
+      writeCookie(WON_COOKIE, "");
+    }
+  }
+
+  /** Puts every slot, text, checkbox and count back to its default. */
   function resetAll() {
     if (
       !confirm(
-        "Bütün mətnlər, tənzimləmələr və sayğaclar ilkin vəziyyətə qaytarılsın? Çıxmış uduşlar yenidən oyuna qayıdacaq.",
+        "Bütün slotlar, mətnlər və sayğaclar ilkin vəziyyətə qaytarılsın? Əlavə etdiyiniz slotlar silinəcək.",
       )
     ) {
       return;
@@ -118,10 +103,8 @@ export function SettingsForm({
     writeCookie(SETTINGS_COOKIE, "");
     writeCookie(HIDE_LABELS_COOKIE, "");
     writeCookie(WON_COOKIE, "");
-    setDrafts(DEFAULT_OPTIONS.map(toDraft));
+    change(DEFAULT_OPTIONS.map(toDraft));
     setShowLabels(true);
-    setSaved(false);
-    setCapped(false);
   }
 
   return (
@@ -136,7 +119,8 @@ export function SettingsForm({
         </Link>
       </div>
       <p className="mt-2 max-w-prose">
-        Limiti bitən və ya şansı 0% olan seçim çarxda görünmür.
+        Say uduşun neçə dəfə çıxa biləcəyini göstərir. Şans qalan saylardan
+        hesablanır. Sayı bitən slot çarxda görünmür.
       </p>
 
       <Checkbox
@@ -148,73 +132,106 @@ export function SettingsForm({
         }}
       />
 
-      {drafts.map((draft) => (
-        <fieldset key={draft.id} className="mt-6 border-t border-muted/30 pt-5">
+      {drafts.map((draft, i) => (
+        <fieldset key={draft.id} className="mt-4 border-t border-muted/30 pt-4">
           <legend className="sr-only">{draft.label}</legend>
-          <div className="grid grid-cols-[1fr_1fr_4rem] gap-4 sm:grid-cols-[1fr_7rem_7rem_4rem]">
-            {draft.prizes ? (
-              // The wheel shows the amounts below instead of this name.
-              <p className="col-span-3 flex items-center gap-2 text-lg font-bold sm:col-span-1">
-                <span
-                  className="size-3.5 rounded-full"
-                  style={{ background: COLORS[draft.id].background }}
-                />
-                {draft.label}
-              </p>
-            ) : (
-              <Field
-                className="col-span-3 sm:col-span-1"
-                label="Mətn"
-                swatch={COLORS[draft.id].background}
-                required
-                maxLength={MAX_LABEL}
-                value={draft.label}
-                onChange={(e) => update(draft.id, { label: e.target.value })}
-              />
-            )}
+          <div className="grid grid-cols-[2.75rem_1fr_4rem_3rem] items-end gap-3 sm:grid-cols-[2.75rem_1fr_6rem_4rem_3rem] sm:gap-4">
+            <button
+              type="button"
+              aria-label={`İkonu dəyiş: ${ICONS[draft.icon].name}`}
+              aria-expanded={choosing === draft.id}
+              onClick={() =>
+                setChoosing(choosing === draft.id ? null : draft.id)
+              }
+              style={PALETTE[i]}
+              className="grid size-11 cursor-pointer place-items-center rounded-full"
+            >
+              <OptionIcon icon={draft.icon} />
+            </button>
             <Field
-              label="Şans (%)"
+              className="col-span-3 sm:col-span-1"
+              label="Mətn"
+              required
+              maxLength={MAX_LABEL}
+              value={draft.label}
+              onChange={(e) => update(draft.id, { label: e.target.value })}
+            />
+            <Field
+              className="col-span-2 sm:col-span-1"
+              label="Say"
               type="number"
               required
               min={0}
-              max={100}
-              step="any"
-              value={draft.chance}
-              onChange={(e) => updateChance(draft.id, e.target.value)}
+              max={99999}
+              value={draft.count}
+              onChange={(e) => update(draft.id, { count: e.target.value })}
             />
-            {!draft.prizes && (
-              <>
-                <Field
-                  label="Limit"
-                  type="number"
-                  min={0}
-                  max={99999}
-                  placeholder="Limitsiz"
-                  value={draft.limit}
-                  onChange={(e) => update(draft.id, { limit: e.target.value })}
-                />
-                <WonCount count={won[draft.id]} />
-              </>
-            )}
+            <Info
+              label="Şans"
+              value={`${totalLeft ? Math.round((left[i] / totalLeft) * 1000) / 10 : 0}%`}
+            />
+            <Info label="Çıxıb" value={won[draft.id] ?? 0} />
           </div>
 
-          <Checkbox
-            label="Konfeti"
-            checked={draft.confetti}
-            onChange={(confetti) => update(draft.id, { confetti })}
-          />
-
-          {draft.prizes && (
-            <PrizeRows
-              prizes={draft.prizes}
-              won={won}
-              onChange={(prizes) => update(draft.id, { prizes })}
-            />
+          {choosing === draft.id && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {ICON_NAMES.map((icon) => (
+                <button
+                  key={icon}
+                  type="button"
+                  title={ICONS[icon].name}
+                  aria-label={ICONS[icon].name}
+                  aria-pressed={icon === draft.icon}
+                  onClick={() => {
+                    update(draft.id, { icon });
+                    setChoosing(null);
+                  }}
+                  className="grid size-11 cursor-pointer place-items-center rounded-lg bg-surface hover:bg-foreground hover:text-white aria-pressed:bg-accent aria-pressed:text-white"
+                >
+                  <OptionIcon icon={icon} />
+                </button>
+              ))}
+            </div>
           )}
+
+          <div className="mt-1 flex items-center justify-between">
+            <Checkbox
+              label="Konfeti"
+              checked={draft.confetti}
+              onChange={(confetti) => update(draft.id, { confetti })}
+            />
+            {drafts.length > 1 && (
+              <button
+                type="button"
+                aria-label={`Sil: ${draft.label}`}
+                onClick={() => change(drafts.filter((d) => d.id !== draft.id))}
+                className="cursor-pointer py-2 underline underline-offset-4 hover:no-underline"
+              >
+                Sil
+              </button>
+            )}
+          </div>
         </fieldset>
       ))}
 
-      <div className="mt-8 border-t border-muted/30 pt-4">
+      {drafts.length < MAX_OPTIONS && (
+        <button
+          type="button"
+          onClick={() => change([...drafts, newDraft(drafts)])}
+          className="mt-4 w-full cursor-pointer rounded-xl border-2 border-dashed border-muted py-3 font-bold hover:bg-surface"
+        >
+          Slot əlavə et
+        </button>
+      )}
+
+      <div className="mt-8 flex flex-wrap gap-x-8 border-t border-muted/30 pt-4">
+        <button
+          type="button"
+          onClick={resetWon}
+          className="cursor-pointer py-2 underline underline-offset-4 hover:no-underline"
+        >
+          Çıxmış uduşları qaytar
+        </button>
         <button
           type="button"
           onClick={resetAll}
@@ -226,18 +243,11 @@ export function SettingsForm({
 
       <div className="sticky bottom-0 mt-4 flex items-center justify-between gap-4 border-t border-muted/30 bg-page py-4">
         <p aria-live="polite" className="font-medium">
-          {capped
-            ? "Cəmi 100%-dən çox ola bilməz. Əvvəlcə başqa şansı azaldın."
-            : total !== 100
-              ? `Şansların cəmi ${total}%, ${round(100 - total)}% qalıb`
-              : saved
-                ? "Yadda saxlanıldı"
-                : "Şansların cəmi 100%"}
+          {saved && "Yadda saxlanıldı"}
         </p>
         <button
           type="submit"
-          disabled={total !== 100}
-          className="shrink-0 cursor-pointer rounded-xl bg-cyan px-6 py-3 font-bold text-page hover:bg-foreground disabled:cursor-default disabled:opacity-60"
+          className="shrink-0 cursor-pointer rounded-xl bg-accent px-6 py-3 font-bold text-white hover:bg-foreground"
         >
           Yadda saxla
         </button>
@@ -256,114 +266,40 @@ function Checkbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="mt-3 flex w-fit cursor-pointer items-center gap-3 py-2">
+    <label className="flex w-fit cursor-pointer items-center gap-3 py-2">
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="size-5 accent-cyan"
+        className="size-5 accent-accent"
       />
       {label}
     </label>
   );
 }
 
-function PrizeRows({
-  prizes,
-  won,
-  onChange,
-}: {
-  prizes: PrizeDraft[];
-  won: Record<string, number>;
-  onChange: (prizes: PrizeDraft[]) => void;
-}) {
-  function update(id: string, change: Partial<PrizeDraft>) {
-    onChange(prizes.map((p) => (p.id === id ? { ...p, ...change } : p)));
-  }
-
-  function add() {
-    const id = Math.random().toString(36).slice(2, 8);
-    onChange([...prizes, { id, label: "", limit: "1" }]);
-  }
-
-  return (
-    <div className="mt-5 flex flex-col gap-4 sm:pl-8">
-      {prizes.map((prize) => (
-        <div
-          key={prize.id}
-          className="grid grid-cols-[1fr_4.5rem_3rem_auto] gap-3 sm:grid-cols-[1fr_7rem_4rem_auto] sm:gap-4"
-        >
-          <Field
-            label="Məbləğ"
-            required
-            maxLength={MAX_PRIZE_LABEL}
-            value={prize.label}
-            onChange={(e) => update(prize.id, { label: e.target.value })}
-          />
-          <Field
-            label="Limit"
-            type="number"
-            required
-            min={0}
-            max={99999}
-            value={prize.limit}
-            onChange={(e) => update(prize.id, { limit: e.target.value })}
-          />
-          <WonCount count={won[prize.id]} />
-          <button
-            type="button"
-            aria-label={`Sil: ${prize.label}`}
-            onClick={() => onChange(prizes.filter((p) => p.id !== prize.id))}
-            className="h-11 cursor-pointer self-end px-1 underline underline-offset-4 hover:no-underline"
-          >
-            Sil
-          </button>
-        </div>
-      ))}
-      {prizes.length < MAX_PRIZES && (
-        <button
-          type="button"
-          onClick={add}
-          className="cursor-pointer self-start py-2 underline underline-offset-4 hover:no-underline"
-        >
-          Məbləğ əlavə et
-        </button>
-      )}
-    </div>
-  );
-}
-
 function Field({
   label,
-  swatch,
   className = "",
   ...input
-}: { label: string; swatch?: string } & ComponentProps<"input">) {
+}: { label: string } & ComponentProps<"input">) {
   return (
     <label className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <span className="flex items-center gap-2 text-sm">
-        {swatch && (
-          <span
-            className="size-3.5 rounded-full"
-            style={{ background: swatch }}
-          />
-        )}
-        {label}
-      </span>
+      <span className="text-sm">{label}</span>
       <input
         {...input}
-        className="h-11 w-full rounded-lg border border-muted bg-surface px-3 placeholder:text-muted"
+        className="h-11 w-full rounded-lg border border-muted bg-surface px-3"
       />
     </label>
   );
 }
 
-function WonCount({ count = 0 }: { count?: number }) {
+function Info({ label, value }: { label: string; value: string | number }) {
   return (
     <p className="flex flex-col gap-1">
-      <span className="text-sm">Çıxıb</span>
-      <span className="flex h-11 items-center text-lg font-bold tabular-nums">
-        {count}
+      <span className="text-sm">{label}</span>
+      <span className="flex h-11 items-center font-bold tabular-nums">
+        {value}
       </span>
     </p>
   );

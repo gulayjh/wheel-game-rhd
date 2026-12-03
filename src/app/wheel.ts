@@ -1,75 +1,56 @@
-export const SETTINGS_COOKIE = "wheel-settings";
-export const WON_COOKIE = "wheel-won";
+import type { IconName } from "./option-icon";
+
+export const SETTINGS_COOKIE = "wheel-slots";
+export const WON_COOKIE = "wheel-slots-won";
 /** "1" when the wheel's slices should have no text. */
 export const HIDE_LABELS_COOKIE = "wheel-hide-labels";
 
-/** The fewest slices each option gets on the wheel. */
-export const REPEATS = 3;
-
-export type Prize = { id: string; label: string; limit: number };
+/** Options repeat around the wheel for as long as they fit in this many slices. */
+const MAX_SLICES = 15;
 
 export type Option = {
   id: string;
   label: string;
-  /** Percent. */
-  chance: number;
-  /** How many times it can come up in total; null means no limit. */
-  limit: number | null;
+  icon: IconName;
+  /** How many times it can come up in total. */
+  count: number;
   /** Whether landing on it sets off confetti. */
   confetti: boolean;
-  /** When present, these decide the option's limit instead. */
-  prizes?: Prize[];
 };
 
-/** How many times each option or prize has come up, by id. */
+/** How many times each option has come up, by id. */
 export type Won = Record<string, number>;
 
-export type Result = { option: Option; prize?: Prize };
+export type Color = { background: string; color: string };
+
+export type Slice = { option: Option; color: Color };
 
 export const DEFAULT_OPTIONS: Option[] = [
-  {
-    id: "retry",
-    label: "Təkrar cəhd",
-    chance: 20,
-    limit: null,
-    confetti: false,
-  },
-  {
-    id: "money",
-    label: "Pul uduşu",
-    chance: 5,
-    limit: null,
-    confetti: true,
-    prizes: [
-      { id: "azn20", label: "20 AZN", limit: 2 },
-      { id: "azn15", label: "15 AZN", limit: 4 },
-      { id: "azn10", label: "10 AZN", limit: 5 },
-    ],
-  },
-  {
-    id: "ticket",
-    label: "Office Runner Ticket",
-    chance: 30,
-    limit: null,
-    confetti: true,
-  },
-  {
-    id: "timer",
-    label: "Timer Oyunu",
-    chance: 15,
-    limit: null,
-    confetti: true,
-  },
-  { id: "blank", label: "Boşluq", chance: 30, limit: null, confetti: false },
+  { id: "a", label: "SLOT 1", icon: "gift", count: 5, confetti: true },
+  { id: "b", label: "SLOT 2", icon: "star", count: 5, confetti: true },
 ];
 
-export const COLORS: Record<string, { background: string; color: string }> = {
-  retry: { background: "#ff007f", color: "#f8fafc" },
-  money: { background: "#00f5d4", color: "#0b0914" },
-  ticket: { background: "#9b5de5", color: "#f8fafc" },
-  timer: { background: "#fee440", color: "#0b0914" },
-  blank: { background: "#00bbf9", color: "#0b0914" },
-};
+const LIGHT = "#ffffff";
+const DARK = "#0b0914";
+
+/** One neon colour per option, in order. */
+export const PALETTE: Color[] = [
+  { background: "#ff007f", color: LIGHT },
+  { background: "#00f5d4", color: DARK },
+  { background: "#9b5de5", color: LIGHT },
+  { background: "#fee440", color: DARK },
+  { background: "#00bbf9", color: DARK },
+  { background: "#ff7a1a", color: DARK },
+  { background: "#39ff6a", color: DARK },
+  { background: "#e05cff", color: DARK },
+  { background: "#3d5afe", color: LIGHT },
+  { background: "#c6ff00", color: DARK },
+  { background: "#ff3b3b", color: LIGHT },
+  { background: "#7df9ff", color: DARK },
+];
+
+/** Every option has its own colour. */
+export const MAX_OPTIONS = PALETTE.length;
 
 function parseJson(value: string): unknown {
   try {
@@ -81,11 +62,7 @@ function parseJson(value: string): unknown {
 
 export function parseOptions(value: string): Option[] {
   const saved = parseJson(value);
-  if (!Array.isArray(saved)) return DEFAULT_OPTIONS;
-  return DEFAULT_OPTIONS.map((option) => ({
-    ...option,
-    ...saved.find((s) => s?.id === option.id),
-  }));
+  return Array.isArray(saved) ? saved : DEFAULT_OPTIONS;
 }
 
 export function parseWon(value: string): Won {
@@ -93,56 +70,27 @@ export function parseWon(value: string): Won {
   return saved && typeof saved === "object" ? (saved as Won) : {};
 }
 
-function left(item: { id: string; limit: number | null }, won: Won) {
-  if (item.limit === null) return Infinity;
-  return Math.max(0, item.limit - (won[item.id] ?? 0));
-}
-
-function prizesLeft(option: Option, won: Won) {
-  return (option.prizes ?? []).filter((prize) => left(prize, won) > 0);
+export function countLeft(option: Option, won: Won) {
+  return Math.max(0, option.count - (won[option.id] ?? 0));
 }
 
 /** The wheel's slices in order: only what can still be won. */
-export function buildSlices(options: Option[], won: Won): Result[] {
-  const available = options.filter((option) => {
-    if (option.chance <= 0) return false;
-    return option.prizes
-      ? prizesLeft(option, won).length > 0
-      : left(option, won) > 0;
-  });
-  // Enough rounds for every remaining prize to have its own slice.
-  const rounds = Math.max(
-    REPEATS,
-    ...available.map((option) => prizesLeft(option, won).length),
-  );
-  return Array.from({ length: rounds }, (_, round) =>
-    available.map((option) => {
-      const prizes = prizesLeft(option, won);
-      return { option, prize: prizes[round % prizes.length] };
-    }),
-  ).flat();
+export function buildSlices(options: Option[], won: Won): Slice[] {
+  const available = options
+    .map((option, i) => ({ option, color: PALETTE[i % PALETTE.length] }))
+    .filter(({ option }) => countLeft(option, won) > 0);
+  if (available.length === 0) return [];
+  const rounds = Math.max(1, Math.floor(MAX_SLICES / available.length));
+  return Array.from({ length: rounds }, () => available).flat();
 }
 
-function pickWeighted<T>(items: T[], weight: (item: T) => number): T {
-  let point = Math.random() * items.reduce((sum, i) => sum + weight(i), 0);
-  return items.find((item) => (point -= weight(item)) < 0) ?? items[0];
-}
-
-/** Picks the winning slice and returns its index. */
-export function draw(slices: Result[], won: Won): number {
-  const options = [...new Set(slices.map((slice) => slice.option))];
-  const option = pickWeighted(options, (o) => o.chance);
-  // Like drawing from a bag: every remaining prize is equally likely.
-  const prize = option.prizes
-    ? pickWeighted(prizesLeft(option, won), (p) => left(p, won))
-    : undefined;
-
-  const matching = slices.filter(
-    (slice) => slice.option === option && slice.prize === prize,
-  );
-  return slices.indexOf(matching[Math.floor(Math.random() * matching.length)]);
-}
-
-export function labelOf({ option, prize }: Result) {
-  return prize?.label ?? option.label;
+/**
+ * Picks the winning slice and returns its index. It's like drawing from a bag:
+ * an option with 5 left is five times as likely as one with 1 left.
+ */
+export function draw(slices: Slice[], won: Won): number {
+  // Every option has equally many slices, so they don't affect the odds.
+  const weights = slices.map((slice) => countLeft(slice.option, won));
+  let point = Math.random() * weights.reduce((sum, w) => sum + w, 0);
+  return weights.findIndex((weight) => (point -= weight) < 0);
 }
