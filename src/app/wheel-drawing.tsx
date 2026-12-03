@@ -111,7 +111,7 @@ export function Wheel({
             key={i}
             d={wedge(i)}
             style={{
-              fill: `var(--${option.id}-background, ${color.background})`,
+              fill: `var(--slice-${i}-background, ${color.background})`,
             }}
             stroke="#0b0914"
             strokeWidth="4"
@@ -127,7 +127,7 @@ export function Wheel({
             <g
               key={i}
               transform={`rotate(${(i * angle).toFixed(2)})`}
-              style={{ color: `var(--${option.id}-text, ${color.color})` }}
+              style={{ color: `var(--slice-${i}-text, ${color.color})` }}
               opacity={dimmed(i)}
             >
               <OptionIcon

@@ -234,37 +234,46 @@ body {
 
 /* The wheel's neon palette. */
 @keyframes rim-colors {
-  8.3% {
-    --rim: #ff007f;
+  6.7% {
+    --rim: #9b5de5;
   }
-  16.7% {
+  13.3% {
     --rim: #fee440;
   }
-  25.0% {
+  20.0% {
     --rim: #00bbf9;
   }
+  26.7% {
+    --rim: #ff2a85;
+  }
   33.3% {
-    --rim: #ff7a1a;
+    --rim: #00ffaa;
   }
-  41.7% {
-    --rim: #39ff6a;
+  40.0% {
+    --rim: #7b2cbf;
   }
-  50.0% {
-    --rim: #e05cff;
+  46.7% {
+    --rim: #ccff00;
   }
-  58.3% {
-    --rim: #3d5afe;
+  53.3% {
+    --rim: #3a86ff;
+  }
+  60.0% {
+    --rim: #d900ff;
   }
   66.7% {
-    --rim: #c6ff00;
+    --rim: #00e5ff;
   }
-  75.0% {
-    --rim: #ff3b3b;
+  73.3% {
+    --rim: #b5179e;
   }
-  83.3% {
-    --rim: #7df9ff;
+  80.0% {
+    --rim: #ffbe0b;
   }
-  91.7% {
-    --rim: #9b5de5;
+  86.7% {
+    --rim: #ff5400;
+  }
+  93.3% {
+    --rim: #ff007f;
   }
 }

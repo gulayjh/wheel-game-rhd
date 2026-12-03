@@ -46,12 +46,12 @@ function pointerSwing(msSinceKnock: number) {
 
 /** Gives every slice the colour of the one `shift` places after it. */
 function shiftColors(stage: HTMLElement, slices: Slice[], shift: number) {
-  slices.forEach(({ option }, i) => {
+  slices.forEach((_, i) => {
     // Without these properties, slices have their own colours.
     const shifted = shift ? slices[(i + shift) % slices.length].color : null;
     const { background = null, color = null } = shifted ?? {};
-    stage.style.setProperty(`--${option.id}-background`, background);
-    stage.style.setProperty(`--${option.id}-text`, color);
+    stage.style.setProperty(`--slice-${i}-background`, background);
+    stage.style.setProperty(`--slice-${i}-text`, color);
   });
 }
 

@@ -5,9 +5,6 @@ export const WON_COOKIE = "wheel-slots-won";
 /** "1" when the wheel's slices should have no text. */
 export const HIDE_LABELS_COOKIE = "wheel-hide-labels";
 
-/** Options repeat around the wheel for as long as they fit in this many slices. */
-const MAX_SLICES = 15;
-
 export type Option = {
   id: string;
   label: string;
@@ -33,24 +30,27 @@ export const DEFAULT_OPTIONS: Option[] = [
 const LIGHT = "#ffffff";
 const DARK = "#0b0914";
 
-/** One neon colour per option, in order. */
+/** One neon colour per slice, in order around the wheel. */
 export const PALETTE: Color[] = [
   { background: "#ff007f", color: LIGHT },
   { background: "#00f5d4", color: DARK },
   { background: "#9b5de5", color: LIGHT },
   { background: "#fee440", color: DARK },
   { background: "#00bbf9", color: DARK },
-  { background: "#ff7a1a", color: DARK },
-  { background: "#39ff6a", color: DARK },
-  { background: "#e05cff", color: DARK },
-  { background: "#3d5afe", color: LIGHT },
-  { background: "#c6ff00", color: DARK },
-  { background: "#ff3b3b", color: LIGHT },
-  { background: "#7df9ff", color: DARK },
+  { background: "#ff2a85", color: LIGHT },
+  { background: "#00ffaa", color: DARK },
+  { background: "#7b2cbf", color: LIGHT },
+  { background: "#ccff00", color: DARK },
+  { background: "#3a86ff", color: LIGHT },
+  { background: "#d900ff", color: LIGHT },
+  { background: "#00e5ff", color: DARK },
+  { background: "#b5179e", color: LIGHT },
+  { background: "#ffbe0b", color: DARK },
+  { background: "#ff5400", color: DARK },
 ];
 
-/** Every option has its own colour. */
-export const MAX_OPTIONS = PALETTE.length;
+/** Every slice has its own colour, so there can't be more than this. */
+export const MAX_SLICES = PALETTE.length;
 
 function parseJson(value: string): unknown {
   try {
@@ -76,12 +76,13 @@ export function countLeft(option: Option, won: Won) {
 
 /** The wheel's slices in order: only what can still be won. */
 export function buildSlices(options: Option[], won: Won): Slice[] {
-  const available = options
-    .map((option, i) => ({ option, color: PALETTE[i % PALETTE.length] }))
-    .filter(({ option }) => countLeft(option, won) > 0);
+  const available = options.filter((option) => countLeft(option, won) > 0);
   if (available.length === 0) return [];
+  // Options repeat around the wheel for as long as they all fit.
   const rounds = Math.max(1, Math.floor(MAX_SLICES / available.length));
-  return Array.from({ length: rounds }, () => available).flat();
+  return Array.from({ length: rounds }, () => available)
+    .flat()
+    .map((option, i) => ({ option, color: PALETTE[i % PALETTE.length] }));
 }
 
 /**

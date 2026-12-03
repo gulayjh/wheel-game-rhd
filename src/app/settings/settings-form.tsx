@@ -8,7 +8,7 @@ import {
   countLeft,
   DEFAULT_OPTIONS,
   HIDE_LABELS_COOKIE,
-  MAX_OPTIONS,
+  MAX_SLICES,
   PALETTE,
   parseOptions,
   parseWon,
@@ -18,7 +18,7 @@ import {
 } from "../wheel";
 
 // Browsers drop cookies over 4 KB, so text lengths are capped.
-const MAX_LABEL = 24;
+const MAX_LABEL = 22;
 
 // The count stays as text while it's being typed.
 type Draft = Omit<Option, "count"> & { count: string };
@@ -214,7 +214,7 @@ export function SettingsForm({
         </fieldset>
       ))}
 
-      {drafts.length < MAX_OPTIONS && (
+      {drafts.length < MAX_SLICES && (
         <button
           type="button"
           onClick={() => change([...drafts, newDraft(drafts)])}
