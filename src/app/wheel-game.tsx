@@ -20,7 +20,7 @@ import {
 const MUTED_COOKIE = "wheel-muted";
 const SPIN_MS = 6000;
 /** The wheel rolls a little too far, then takes this long to turn back. */
-const TURN_BACK_MS = 800;
+const TURN_BACK_MS = 1200;
 const FULL_TURNS = 6;
 /** One pass through the palette, over before the wheel visibly slows down. */
 const COLOR_SHIFTS = 5;
@@ -116,8 +116,8 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
     // Slice 0 is centred under the pointer at rotation 0. Stop somewhere
     // inside the chosen slice, not always dead centre, and leave enough room
     // that rolling too far never reaches the next slice.
-    const stopAt = -(index - 0.1 + Math.random() * 0.45) * sliceAngle;
-    const tooFar = Math.min(8, sliceAngle * 0.3);
+    const stopAt = -(index + 0.05 + Math.random() * 0.35) * sliceAngle;
+    const tooFar = Math.min(12, sliceAngle * 0.5);
     const from = rotation.current;
     const distance = FULL_TURNS * 360 + ((((stopAt - from) % 360) + 360) % 360);
 
