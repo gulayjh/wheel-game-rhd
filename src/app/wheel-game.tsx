@@ -20,7 +20,8 @@ import {
 const MUTED_COOKIE = "wheel-muted";
 const SPIN_MS = 6500;
 const FULL_TURNS = 6;
-const COLOR_TURNS = 3;
+/** A multiple of the palette's size, so every spin ends on the real colours. */
+const COLOR_SHIFTS = 10;
 /** Leaves time to see the shockwave and winning slice before the popup. */
 const POPUP_DELAY_MS = 1200;
 
@@ -31,6 +32,16 @@ function prefersStill() {
 /** Picks up speed quickly, then slows down smoothly to a stop. */
 function ease(progress: number) {
   return 1 - (1 - progress ** 1.3) ** 3;
+}
+
+/** Gives every option the palette colour `shift` places after its own. */
+function shiftColors(stage: HTMLElement, shift: number) {
+  const palette = Object.values(COLORS);
+  Object.keys(COLORS).forEach((id, i) => {
+    const { background, color } = palette[(i + shift) % palette.length];
+    stage.style.setProperty(`--${id}-background`, background);
+    stage.style.setProperty(`--${id}-text`, color);
+  });
 }
 
 /** The winning slice, and the wheel as it was when the spin began. */
@@ -121,11 +132,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
       const eased = ease(progress);
       const angle = from + distance * eased;
       wheel!.style.transform = `rotate(${angle}deg)`;
-      // Whole turns of the colour circle, so it ends on the real colours.
-      wheel!.parentElement!.style.setProperty(
-        "--hue",
-        `${eased * COLOR_TURNS * 360}deg`,
-      );
+      shiftColors(wheel!.parentElement!, Math.round(eased * COLOR_SHIFTS));
 
       if (dividersPassed(angle) !== passed) {
         passed = dividersPassed(angle);
@@ -342,7 +349,7 @@ function Wheel({
     <div
       ref={ref}
       aria-hidden="true"
-      className="wheel-disc absolute inset-[4%] will-change-transform"
+      className="absolute inset-[4%] will-change-transform"
     >
       <svg viewBox="-500 -500 1000 1000" className="absolute size-full">
         <defs>
@@ -356,7 +363,9 @@ function Wheel({
           <path
             key={i}
             d={wedge(i)}
-            fill={COLORS[option.id].background}
+            style={{
+              fill: `var(--${option.id}-background, ${COLORS[option.id].background})`,
+            }}
             stroke="#0b0914"
             strokeWidth="4"
             opacity={dimmed(i)}
@@ -380,7 +389,9 @@ function Wheel({
               <g
                 key={i}
                 transform={`rotate(${(i * angle - 90).toFixed(2)})`}
-                fill={COLORS[slice.option.id].color}
+                style={{
+                  fill: `var(--${slice.option.id}-text, ${COLORS[slice.option.id].color})`,
+                }}
                 textAnchor="end"
                 opacity={dimmed(i)}
               >

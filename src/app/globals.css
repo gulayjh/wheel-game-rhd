@@ -36,27 +36,23 @@ body {
   border-radius: 50%;
 }
 
+/* Cyan like the money slices, and changes colour with them during a spin. */
 .wheel-rim {
-  border: max(3px, 0.6cqw) solid #00f5d4;
+  --rim: var(--money-background, #00f5d4);
+  border: max(3px, 0.6cqw) solid var(--rim);
   background: #120e24;
   box-shadow:
-    0 0 4cqw -0.5cqw #00f5d4,
-    inset 0 0 4cqw -1cqw #00f5d4;
+    0 0 4cqw -0.5cqw var(--rim),
+    inset 0 0 4cqw -1cqw var(--rim);
 }
 
 /* The brighter glow that pulses while the wheel spins. */
 .wheel-rim::after {
   content: "";
   box-shadow:
-    0 0 9cqw #00f5d4,
-    inset 0 0 5cqw #00f5d4;
+    0 0 9cqw var(--rim),
+    inset 0 0 5cqw var(--rim);
   opacity: 0;
-}
-
-/* --hue is updated on every frame of the spin. */
-.is-spinning .wheel-rim,
-.is-spinning .wheel-disc {
-  filter: hue-rotate(var(--hue, 0deg));
 }
 
 .peg-glow {
