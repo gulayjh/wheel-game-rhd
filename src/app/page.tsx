@@ -5,7 +5,7 @@ import { WheelGame } from "./wheel-game";
 
 export default function Home() {
   return (
-    <main className="wheel-page flex flex-1 flex-col items-center justify-center overflow-clip px-5 py-6">
+    <main className="flex flex-1 flex-col items-center justify-center overflow-clip px-5 py-6">
       <Suspense fallback={null}>
         <SavedGame />
       </Suspense>

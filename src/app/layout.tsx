@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fira_Sans_Condensed, Onest } from "next/font/google";
+import { Onest, Orbitron } from "next/font/google";
 import "./globals.css";
 
 const onest = Onest({
@@ -7,10 +7,10 @@ const onest = Onest({
   subsets: ["latin", "latin-ext"],
 });
 
-const fira = Fira_Sans_Condensed({
-  variable: "--font-fira",
-  weight: "800",
-  subsets: ["latin", "latin-ext"],
+// Only for "SPIN": it has no "ə".
+const orbitron = Orbitron({
+  variable: "--font-orbitron",
+  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="az"
-      className={`${onest.variable} ${fira.variable} h-full antialiased`}
+      className={`${onest.variable} ${orbitron.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

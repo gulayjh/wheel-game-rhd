@@ -186,7 +186,7 @@ export function SettingsForm({
                     update(draft.id, { icon });
                     setChoosing(null);
                   }}
-                  className="grid size-11 cursor-pointer place-items-center rounded-lg bg-surface hover:bg-foreground hover:text-white aria-pressed:bg-accent aria-pressed:text-white"
+                  className="grid size-11 cursor-pointer place-items-center rounded-lg bg-surface hover:bg-foreground hover:text-page aria-pressed:bg-accent aria-pressed:text-white"
                 >
                   <OptionIcon icon={icon} />
                 </button>
@@ -247,7 +247,7 @@ export function SettingsForm({
         </p>
         <button
           type="submit"
-          className="shrink-0 cursor-pointer rounded-xl bg-accent px-6 py-3 font-bold text-white hover:bg-foreground"
+          className="shrink-0 cursor-pointer rounded-xl bg-accent px-6 py-3 font-bold text-white hover:bg-foreground hover:text-page"
         >
           Yadda saxla
         </button>

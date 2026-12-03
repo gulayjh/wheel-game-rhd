@@ -38,6 +38,12 @@ function ease(progress: number) {
   return 1 - (1 - progress ** 1.3) ** 3;
 }
 
+/** The pointer's angle after a peg knocks it: it wobbles, then settles. */
+function pointerSwing(msSinceKnock: number) {
+  if (msSinceKnock > 800) return 0;
+  return -12 * Math.exp(-msSinceKnock / 90) * Math.cos(msSinceKnock / 25);
+}
+
 /** Gives every slice the colour of the one `shift` places after it. */
 function shiftColors(stage: HTMLElement, slices: Slice[], shift: number) {
   slices.forEach(({ option }, i) => {
@@ -68,6 +74,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
   const [spinning, setSpinning] = useState(false);
   const rotation = useRef(0);
   const wheelRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef<SVGSVGElement>(null);
   const popupRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -127,6 +134,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
     const dividersPassed = (angle: number) =>
       Math.floor(angle / sliceAngle + 0.5);
     let passed = dividersPassed(from);
+    let knockedAt = -Infinity;
 
     unlockSound();
     setResult({ ...next, slices, index });
@@ -154,7 +162,11 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
 
       if (dividersPassed(angle) !== passed) {
         passed = dividersPassed(angle);
+        knockedAt = now;
         if (!still && readCookie(MUTED_COOKIE) !== "1") playTick();
+      }
+      if (!still) {
+        pointerRef.current!.style.rotate = `${pointerSwing(now - knockedAt)}deg`;
       }
 
       if (turnedBack < 1) {
@@ -178,8 +190,9 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
   return (
     <>
       <div
-        className={`wheel-stage relative z-10 aspect-square w-full max-w-[min(56rem,calc((100dvh-10rem)/1.11))] ${spinning ? "is-spinning" : ""}`}
+        className={`wheel-stage relative aspect-square w-full max-w-[min(56rem,calc(100dvh-5rem))] ${spinning ? "is-spinning" : ""}`}
       >
+        <h1 className="sr-only">Şans çarxı</h1>
         {landed && (
           <div
             aria-hidden="true"
@@ -190,7 +203,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
           </div>
         )}
 
-        <div className="wheel-shadow" aria-hidden="true" />
+        <div className="wheel-rim" aria-hidden="true" />
         <Wheel
           ref={wheelRef}
           slices={slices}
@@ -199,14 +212,26 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
         />
 
         <svg
-          viewBox="0 0 100 60"
+          ref={pointerRef}
+          viewBox="0 0 52 40"
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 -right-[5%] w-[13%] -translate-y-1/2"
+          className="pointer"
         >
-          <path d="M54 0H100V60H54Z" fill="#ff007f" />
-          <path d="M54 52H100V60H54Z" fill="#b8005c" />
-          <path d="M2 30 78 21V39Z" fill="#fff" />
-          <circle cx="71" cy="30" r="3.5" fill="#3a3a3c" />
+          <path
+            d="M49 7V33L36 37 3 20 36 3Z"
+            fill="#00f5d4"
+            stroke="#f8fafc"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <circle
+            cx="38"
+            cy="20"
+            r="5"
+            fill="#0b0914"
+            stroke="#ff007f"
+            strokeWidth="2"
+          />
         </svg>
 
         <button
@@ -216,9 +241,6 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
           disabled={soldOut}
           className="spin-button"
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="m12 2 3.1 6.3 6.9 1-5 4.8 1.2 6.9-6.2-3.2L5.800 21 7 14.100 2 9.300l6.900-1z" />
-          </svg>
           SPIN
         </button>
 
@@ -228,27 +250,6 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
           </p>
         )}
       </div>
-
-      <svg
-        viewBox="0 0 100 14"
-        aria-hidden="true"
-        className="-mt-[calc(min(100vw-2.5rem,56rem,(100dvh-10rem)/1.11)*0.03)] w-full max-w-[min(56rem,calc((100dvh-10rem)/1.11))]"
-      >
-        <path d="M35 0H65L67 5H33Z" fill="#8f0048" />
-        <path
-          d="M7 5H93V8H7ZM3.500 8H96.500V11H3.500ZM0 11H100V14H0Z"
-          fill="#ff007f"
-        />
-        <path
-          d="M7 7.300H93V8H7ZM3.500 10.300H96.500V11H3.500ZM0 13.300H100V14H0Z"
-          fill="#b8005c"
-        />
-      </svg>
-
-      <h1 className="mt-4 font-display text-5xl leading-none font-extrabold">
-        ŞANS ÇARXI
-      </h1>
-      <p className="mt-1 text-muted">Çarxı fırladın və uduş qazanın.</p>
 
       <button
         type="button"
@@ -295,7 +296,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
             </div>
             <h2
               id="result"
-              className="mt-6 font-display text-5xl font-extrabold text-balance sm:text-6xl"
+              className="mt-6 text-4xl font-bold text-balance wrap-anywhere sm:text-5xl"
             >
               {landed.option.label}
             </h2>
