@@ -27,7 +27,13 @@ const SPARKS = 170;
 const DRAG = 2.2;
 const GRAVITY = 260;
 
-/** Throws neon sparks outward from a point, in viewport pixels. */
+const PAPERS = 180;
+const PAPER_SECONDS = 5;
+const PAPER_DRAG = 1.8;
+/** How fast paper drifts down, in pixels per second. */
+const PAPER_FALL = 260;
+
+/** Throws neon sparks outward from a point, plus confetti from the corners. */
 export function burst(
   canvas: HTMLCanvasElement,
   x: number,
@@ -56,13 +62,55 @@ export function burst(
     };
   });
 
+  // Paper confetti, thrown up and inward from both bottom corners.
+  const papers = Array.from({ length: PAPERS }, (_, i) => {
+    const fromLeft = i % 2 === 0;
+    const angle = ((50 + Math.random() * 35) * Math.PI) / 180;
+    const speed = innerHeight * (1 + Math.random() * 1.6);
+    return {
+      x: fromLeft ? 0 : innerWidth,
+      vx: Math.cos(angle) * speed * (fromLeft ? 1 : -1),
+      vy: -Math.sin(angle) * speed,
+      size: 8 + Math.random() * 8,
+      turn: (Math.random() - 0.5) * 8,
+      flip: 4 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    };
+  });
+
+  function drawPapers(time: number) {
+    context!.globalCompositeOperation = "source-over";
+    context!.globalAlpha = Math.min(1, PAPER_SECONDS - time);
+    const travelled = (1 - Math.exp(-PAPER_DRAG * time)) / PAPER_DRAG;
+    for (const paper of papers) {
+      context!.save();
+      context!.translate(
+        paper.x + paper.vx * travelled,
+        innerHeight + (paper.vy - PAPER_FALL) * travelled + PAPER_FALL * time,
+      );
+      context!.rotate(paper.turn * time);
+      // Squashing the height makes the paper look like it's tumbling.
+      context!.scale(1, Math.cos(paper.flip * time));
+      context!.fillStyle = paper.color;
+      context!.fillRect(
+        -paper.size / 2,
+        -paper.size / 3,
+        paper.size,
+        paper.size / 1.5,
+      );
+      context!.restore();
+    }
+    context!.globalCompositeOperation = "lighter";
+  }
+
   const startedAt = performance.now();
 
   function frame(now: number) {
     const time = Math.max(0, now - startedAt) / 1000;
     context!.clearRect(0, 0, innerWidth, innerHeight);
 
-    let alive = false;
+    let alive = time < PAPER_SECONDS;
+    if (alive) drawPapers(time);
     for (const spark of sparks) {
       if (time >= spark.life) continue;
       alive = true;
