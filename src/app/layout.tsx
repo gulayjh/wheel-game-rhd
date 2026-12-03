@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Onest, Orbitron } from "next/font/google";
+import { Onest, Unbounded } from "next/font/google";
 import "./globals.css";
 
 const onest = Onest({
@@ -7,9 +7,9 @@ const onest = Onest({
   subsets: ["latin", "latin-ext"],
 });
 
-const orbitron = Orbitron({
-  variable: "--font-orbitron",
-  subsets: ["latin"],
+const unbounded = Unbounded({
+  variable: "--font-unbounded",
+  subsets: ["latin", "latin-ext"],
 });
 
 export const metadata: Metadata = {
@@ -19,7 +19,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="az" className={`${onest.variable} ${orbitron.variable} h-full antialiased`}>
+    <html
+      lang="az"
+      className={`${onest.variable} ${unbounded.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

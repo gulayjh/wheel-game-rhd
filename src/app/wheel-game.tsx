@@ -277,7 +277,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
           >
             <h2
               id="result"
-              className="text-5xl font-bold text-balance sm:text-6xl"
+              className="font-display text-4xl font-bold text-balance sm:text-5xl"
             >
               {labelOf(landed)}
             </h2>
@@ -317,27 +317,65 @@ function Icon({ children }: { children: ReactNode }) {
 const RADIUS = 478;
 const LABEL_END = 430;
 
-function rimPoint(degrees: number) {
+/** Width of each tile's outline, which is what rounds its corners. */
+const TILE_STROKE = 16;
+const TILE_GAP = 7;
+
+function point(radius: number, degrees: number) {
   const radians = (degrees * Math.PI) / 180;
   // Rounded so the server and browser render identical markup.
   return {
-    x: (RADIUS * Math.cos(radians)).toFixed(2),
-    y: (RADIUS * Math.sin(radians)).toFixed(2),
+    x: (radius * Math.cos(radians)).toFixed(2),
+    y: (radius * Math.sin(radians)).toFixed(2),
   };
 }
 
-/** Splits a long label into two lines, as evenly as its spaces allow. */
-function toLines(label: string) {
-  if (label.length <= 13 || !label.includes(" ")) return [label];
+/** A slice's outline, inset so there's an even gap between neighbours. */
+function tilePath(middle: number, angle: number) {
+  const inset = (TILE_STROKE + TILE_GAP) / 2;
+  const half = angle / 2;
+  const outer = RADIUS - TILE_STROKE / 2;
+  // Starts just outside the SPIN button, or further out if slices are narrow.
+  const inner = Math.max(140, (inset * 1.2) / Math.sin((half * Math.PI) / 180));
+  const edge = (radius: number) =>
+    half - (Math.asin(inset / radius) * 180) / Math.PI;
+
+  const a = point(inner, middle - edge(inner));
+  const b = point(outer, middle - edge(outer));
+  const c = point(outer, middle + edge(outer));
+  const d = point(inner, middle + edge(inner));
+  return `M${a.x} ${a.y}L${b.x} ${b.y}A${outer} ${outer} 0 0 1 ${c.x} ${c.y}L${d.x} ${d.y}A${inner.toFixed(2)} ${inner.toFixed(2)} 0 0 0 ${a.x} ${a.y}Z`;
+}
+
+/** Breaks a label into the lines that let its text be largest in a slice. */
+function fitLabel(label: string, angle: number) {
   const words = label.split(" ");
-  const splits = words
-    .slice(1)
-    .map((_, i) => [
-      words.slice(0, i + 1).join(" "),
-      words.slice(i + 1).join(" "),
-    ]);
-  const longest = (lines: string[]) => Math.max(...lines.map((l) => l.length));
-  return splits.reduce((a, b) => (longest(b) < longest(a) ? b : a));
+  const layouts = [
+    [label],
+    ...words
+      .slice(1)
+      .map((_, i) => [
+        words.slice(0, i + 1).join(" "),
+        words.slice(i + 1).join(" "),
+      ]),
+    ...(words.length === 3 ? [words] : []),
+  ];
+
+  // How much a slice widens per unit of distance from the centre.
+  const spread = Math.tan(((angle / 2) * Math.PI) / 180);
+  const fits = layouts.map((lines) => {
+    const length = Math.max(...lines.map((line) => line.length)) * 0.74;
+    const fontSize = Math.min(
+      38,
+      280 / length,
+      // The inner end of the text is where the slice is narrowest.
+      (LABEL_END * spread - TILE_GAP * 2) /
+        (length * spread + lines.length / 2),
+    );
+    // Extra lines have to be clearly worth it.
+    return { lines, fontSize, score: fontSize * 0.87 ** lines.length };
+  });
+  return fits.reduce((a, b) => (b.score > a.score ? b : a));
 }
 
 function Wheel({
@@ -353,11 +391,7 @@ function Wheel({
 }) {
   const angle = 360 / slices.length;
 
-  const wedge = (i: number) => {
-    const start = rimPoint((i - 0.5) * angle - 90);
-    const end = rimPoint((i + 0.5) * angle - 90);
-    return `M0 0L${start.x} ${start.y}A${RADIUS} ${RADIUS} 0 0 1 ${end.x} ${end.y}Z`;
-  };
+  const tile = (i: number) => tilePath(i * angle - 90, angle);
   const dimmed = (i: number) =>
     winner === undefined || winner === i ? 1 : 0.3;
 
@@ -369,38 +403,58 @@ function Wheel({
     >
       <svg viewBox="-500 -500 1000 1000" className="absolute size-full">
         <defs>
-          <radialGradient id="wheel-shade">
-            <stop offset="0.2" stopColor="#0b0914" stopOpacity="0.6" />
+          {/* Darker towards the middle, with a soft shine near the rim. */}
+          <radialGradient
+            id="wheel-shade"
+            gradientUnits="userSpaceOnUse"
+            cx="0"
+            cy="0"
+            r={RADIUS}
+          >
+            <stop offset="0.28" stopColor="#0b0914" stopOpacity="0.5" />
             <stop offset="0.65" stopColor="#0b0914" stopOpacity="0" />
+            <stop offset="0.8" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0.25" />
           </radialGradient>
+          {/* Keeps the shading off the gaps between tiles. */}
+          <mask id="wheel-tiles">
+            {slices.map((_, i) => (
+              <path
+                key={i}
+                d={tile(i)}
+                fill="white"
+                stroke="white"
+                strokeWidth={TILE_STROKE}
+                strokeLinejoin="round"
+              />
+            ))}
+          </mask>
         </defs>
 
-        {slices.map(({ option }, i) => (
-          <path
-            key={i}
-            d={wedge(i)}
-            style={{
-              fill: `var(--${option.id}-background, ${COLORS[option.id].background})`,
-            }}
-            stroke="#0b0914"
-            strokeWidth="4"
-            opacity={dimmed(i)}
-            data-option={option.id}
-          />
-        ))}
-        <circle r={RADIUS} fill="url(#wheel-shade)" />
+        {slices.map(({ option }, i) => {
+          const color = `var(--${option.id}-background, ${COLORS[option.id].background})`;
+          return (
+            <path
+              key={i}
+              d={tile(i)}
+              style={{ fill: color, stroke: color }}
+              strokeWidth={TILE_STROKE}
+              strokeLinejoin="round"
+              opacity={dimmed(i)}
+              data-option={option.id}
+            />
+          );
+        })}
+        <circle
+          r={RADIUS}
+          fill="url(#wheel-shade)"
+          mask="url(#wheel-tiles)"
+          opacity={winner === undefined ? 1 : 0.4}
+        />
 
         {!hideLabels &&
           slices.map((slice, i) => {
-            const lines = toLines(labelOf(slice));
-            const longest = Math.max(...lines.map((line) => line.length));
-            const room = lines.length > 1 ? 250 : 285;
-            const fontSize = Math.min(
-              42,
-              room / (longest * 0.59),
-              // Keeps the text inside narrow slices.
-              (angle * 3.8) / lines.length,
-            );
+            const { lines, fontSize } = fitLabel(labelOf(slice), angle);
             return (
               <g
                 key={i}
@@ -409,6 +463,7 @@ function Wheel({
                   fill: `var(--${slice.option.id}-text, ${COLORS[slice.option.id].color})`,
                 }}
                 textAnchor="end"
+                className="font-display"
                 opacity={dimmed(i)}
               >
                 {lines.map((line, n) => (
@@ -431,7 +486,7 @@ function Wheel({
 
         {winner !== undefined && winner < slices.length && (
           <path
-            d={wedge(winner)}
+            d={tile(winner)}
             fill="none"
             stroke="#f8fafc"
             strokeWidth="9"
@@ -447,7 +502,7 @@ function Wheel({
         className="absolute size-full will-change-transform"
       >
         {slices.map((_, i) => {
-          const { x, y } = rimPoint((i + 0.5) * angle - 90);
+          const { x, y } = point(RADIUS, (i + 0.5) * angle - 90);
           return (
             <g key={i}>
               <circle

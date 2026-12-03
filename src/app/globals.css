@@ -8,6 +8,7 @@
   --color-pink: #ff007f;
   --color-cyan: #00f5d4;
   --font-sans: var(--font-onest);
+  --font-display: var(--font-unbounded);
 }
 
 :root {
@@ -70,8 +71,8 @@ body {
     0 0 0 2.1cqw #00f5d4,
     0 0 7cqw 2cqw #ff007f;
   color: #f8fafc;
-  font-family: var(--font-orbitron), sans-serif;
-  font-size: max(1rem, 3.8cqw);
+  font-family: var(--font-unbounded), sans-serif;
+  font-size: max(0.875rem, 3.6cqw);
   font-weight: 800;
   cursor: pointer;
   transition: scale 150ms;
