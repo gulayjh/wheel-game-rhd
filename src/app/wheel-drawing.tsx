@@ -104,6 +104,16 @@ export function Wheel({
             <stop offset="0.2" stopColor="#0b0914" stopOpacity="0.45" />
             <stop offset="0.5" stopColor="#0b0914" stopOpacity="0" />
           </radialGradient>
+          <linearGradient id="glass-shine" x2="0.3" y2="1">
+            <stop stopColor="#fff" stopOpacity="0.6" />
+            <stop offset="0.5" stopColor="#fff" stopOpacity="0.08" />
+            <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0.2" />
+          </linearGradient>
+          <linearGradient id="glass-edge" x2="0.3" y2="1">
+            <stop stopColor="#fff" stopOpacity="0.95" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0.35" />
+          </linearGradient>
         </defs>
 
         {slices.map(({ option, color }, i) => (
@@ -130,12 +140,14 @@ export function Wheel({
               style={{ color: `var(--slice-${i}-text, ${color.color})` }}
               opacity={dimmed(i)}
             >
+              {/* Smoked glass: the slice shows through, with light on top. */}
+              <circle cx={ICONS_AT} r="31" fill="#0b0914" opacity="0.55" />
               <circle
                 cx={ICONS_AT}
                 r="31"
-                fill="#0b0914"
-                stroke="#fff"
-                strokeWidth="3"
+                fill="url(#glass-shine)"
+                stroke="url(#glass-edge)"
+                strokeWidth="2.5"
               />
               <OptionIcon
                 icon={option.icon}
