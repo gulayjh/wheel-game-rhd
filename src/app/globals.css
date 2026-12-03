@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-page: #0b0914;
+  --color-surface: #120e24;
+  --color-foreground: #f8fafc;
+  --color-muted: #94a3b8;
+  --color-pink: #ff007f;
+  --color-cyan: #00f5d4;
+  --font-sans: var(--font-onest);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #0b0914;
+  color: #f8fafc;
+  font-family: var(--font-onest), sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid #f8fafc;
+  outline-offset: 3px;
+}
+
+.wheel-stage {
+  container-type: inline-size;
+}
+
+.wheel-rim,
+.wheel-rim::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.wheel-rim {
+  border: max(3px, 0.6cqw) solid #00f5d4;
+  background: #120e24;
+  box-shadow:
+    0 0 4cqw -0.5cqw #00f5d4,
+    inset 0 0 4cqw -1cqw #00f5d4;
+}
+
+/* The brighter glow that pulses while the wheel spins. */
+.wheel-rim::after {
+  content: "";
+  box-shadow:
+    0 0 9cqw #00f5d4,
+    inset 0 0 5cqw #00f5d4;
+  opacity: 0;
+}
+
+.peg-glow {
+  opacity: 0.25;
+}
+
+.spin-button {
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  border: max(2px, 0.5cqw) solid #f8fafc;
+  background: #ff007f;
+  box-shadow:
+    0 0 0 1.6cqw #120e24,
+    0 0 0 2.1cqw #00f5d4,
+    0 0 7cqw 2cqw #ff007f;
+  color: #f8fafc;
+  font-family: var(--font-orbitron), sans-serif;
+  font-size: max(1rem, 3.8cqw);
+  font-weight: 800;
+  cursor: pointer;
+  transition: scale 150ms;
+}
+
+.spin-button:hover {
+  scale: 1.04;
+}
+
+.spin-button:active {
+  scale: 0.95;
+}
+
+.spin-button:disabled,
+.spin-button[aria-disabled="true"] {
+  cursor: default;
+  scale: 1;
+}
+
+.spin-button:disabled {
+  filter: grayscale(0.8);
+}
+
+.shockwave {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.6cqw solid currentColor;
+  box-shadow:
+    0 0 6cqw currentColor,
+    inset 0 0 6cqw currentColor;
+  opacity: 0;
+}
+
+.icon-button {
+  position: fixed;
+  bottom: 1.25rem;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 1px solid rgb(248 250 252 / 0.2);
+  border-radius: 50%;
+  background: #120e24;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: #f8fafc;
+}
+
+/* A sheet of lightly frosted glass over the whole page. */
+.popup {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 1.25rem;
+  background: rgb(11 9 20 / 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.popup[open] {
+  display: grid;
+  place-items: center;
+}
+
+.popup::backdrop {
+  background: none;
+}
+
+.popup-card {
+  position: relative;
+  width: 100%;
+  max-width: 36rem;
+  padding: 3.5rem 1.5rem 2.5rem;
+  border: 1px solid rgb(248 250 252 / 0.25);
+  border-radius: 1.5rem;
+  background: rgb(248 250 252 / 0.08);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 5rem -1.5rem currentColor;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-spinning .wheel-rim::after {
+    animation: neon-pulse 900ms ease-in-out infinite;
+  }
+
+  .is-spinning .peg-glow {
+    animation: neon-pulse 900ms ease-in-out infinite;
+  }
+
+  .shockwave {
+    animation: shockwave 1100ms cubic-bezier(0.1, 0.6, 0.3, 1);
+  }
+
+  .winner-outline {
+    animation: blink 450ms ease-in-out 4 alternate;
+  }
+
+  .popup-card {
+    animation: result-in 450ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+@keyframes neon-pulse {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  35% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes shockwave {
+  from {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes blink {
+  from {
+    opacity: 0.15;
+  }
+}
+
+@keyframes result-in {
+  from {
+    transform: scale(0.85);
+  }
+}
