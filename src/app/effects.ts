@@ -15,12 +15,12 @@ export function playTick() {
   oscillator.type = "triangle";
   oscillator.frequency.setValueAtTime(1500, now);
   oscillator.frequency.exponentialRampToValueAtTime(600, now + 0.03);
-  volume.gain.setValueAtTime(0.12, now);
-  volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+  volume.gain.setValueAtTime(0.5, now);
+  volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
 
   oscillator.connect(volume).connect(audio.destination);
   oscillator.start(now);
-  oscillator.stop(now + 0.05);
+  oscillator.stop(now + 0.08);
 }
 
 const SPARKS = 170;
