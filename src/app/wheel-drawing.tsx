@@ -84,10 +84,9 @@ export function Wheel({
   // over a quarter turn have more room than any text needs.
   const spread = Math.tan((Math.min(45, angle / 2) * Math.PI) / 180);
 
-  /** A slice's outline, or just its first part. */
-  const wedge = (i: number, part = 1) => {
+  const wedge = (i: number) => {
     const start = rimPoint((i - 0.5) * angle);
-    const end = rimPoint((i - 0.5 + part) * angle);
+    const end = rimPoint((i + 0.5) * angle);
     return `M0 0L${start.x} ${start.y}A${RADIUS} ${RADIUS} 0 0 1 ${end.x} ${end.y}Z`;
   };
   const outlines = slices.map((_, i) => wedge(i)).join("");
@@ -106,30 +105,19 @@ export function Wheel({
             <stop offset="0.2" stopColor="#0b0914" stopOpacity="0.45" />
             <stop offset="0.5" stopColor="#0b0914" stopOpacity="0" />
           </radialGradient>
-          {/* The light reflected along one side of each slice. */}
-          <radialGradient
-            id="slice-shine"
-            gradientUnits="userSpaceOnUse"
-            cx="0"
-            cy="0"
-            r={RADIUS}
-          >
-            <stop offset="0.25" stopColor="#fff" stopOpacity="0.08" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.38" />
-          </radialGradient>
+          {/* Soft light along one side of each slice. */}
+          <linearGradient id="slice-shine" x2="0" y2="1">
+            <stop stopColor="#fff" stopOpacity="0.3" />
+            <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
           <radialGradient id="badge-shadow">
             <stop offset="0.65" stopColor="#0b0914" stopOpacity="0.6" />
             <stop offset="1" stopColor="#0b0914" stopOpacity="0" />
           </radialGradient>
-          {/* Lit from the top left and darker underneath, like a glass bead. */}
-          <radialGradient id="badge" cx="0.35" cy="0.2" r="0.9">
-            <stop stopColor="#fff" stopOpacity="0.55" />
-            <stop offset="0.45" stopColor="#0b0914" stopOpacity="0.4" />
-            <stop offset="1" stopColor="#0b0914" stopOpacity="0.85" />
-          </radialGradient>
-          <linearGradient id="badge-edge" x2="0" y2="1">
-            <stop stopColor="#fff" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.25" />
+          {/* Darkens the slice's colour, most of all underneath. */}
+          <linearGradient id="badge-shade" x2="0" y2="1">
+            <stop stopColor="#0b0914" stopOpacity="0.4" />
+            <stop offset="1" stopColor="#0b0914" stopOpacity="0.6" />
           </linearGradient>
         </defs>
 
@@ -146,15 +134,20 @@ export function Wheel({
         ))}
         <g opacity={winner === undefined ? 1 : 0.4}>
           {slices.map((_, i) => (
-            <path key={i} d={wedge(i, 0.3)} fill="url(#slice-shine)" />
+            <path
+              key={i}
+              d={wedge(0)}
+              transform={`rotate(${(i * angle).toFixed(2)})`}
+              fill="url(#slice-shine)"
+            />
           ))}
-          {/* Bright glass edges, with a dark gap between the slices. */}
+          {/* Light edges, with a dark gap between the slices. */}
           <path
             d={outlines}
             fill="none"
             stroke="#fff"
-            strokeWidth="11"
-            opacity="0.45"
+            strokeWidth="9"
+            opacity="0.2"
           />
         </g>
         <path d={outlines} fill="none" stroke="#0b0914" strokeWidth="5" />
@@ -173,12 +166,13 @@ export function Wheel({
               <circle
                 cx={ICONS_AT}
                 r="32"
-                fill="url(#badge)"
-                stroke="url(#badge-edge)"
-                strokeWidth="3"
+                style={{
+                  fill: `var(--slice-${i}-background, ${color.background})`,
+                }}
               />
-              {/* The dark copies underneath make the icon look raised. */}
-              {[4, 2, 0].map((depth) => (
+              <circle cx={ICONS_AT} r="32" fill="url(#badge-shade)" />
+              {/* The icon's own shadow, then the icon. */}
+              {[3, 0].map((depth) => (
                 <OptionIcon
                   key={depth}
                   icon={option.icon}
@@ -187,6 +181,7 @@ export function Wheel({
                   width={ICON_SIZE}
                   height={ICON_SIZE}
                   stroke={depth ? "#0b0914" : "#fff"}
+                  opacity={depth ? 0.5 : 1}
                 />
               ))}
               {!hideLabels && (
