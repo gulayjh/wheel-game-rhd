@@ -18,10 +18,13 @@ import {
 } from "./wheel";
 
 const MUTED_COOKIE = "wheel-muted";
-const SPIN_MS = 6500;
+const SPIN_MS = 6000;
+/** The wheel rolls a little too far, then takes this long to turn back. */
+const TURN_BACK_MS = 800;
 const FULL_TURNS = 6;
-/** A multiple of the palette's size, so every spin ends on the real colours. */
-const COLOR_SHIFTS = 10;
+/** One pass through the palette, over before the wheel visibly slows down. */
+const COLOR_SHIFTS = 5;
+const COLOR_SHIFT_MS = 450;
 /** Leaves time to see the shockwave and winning slice before the popup. */
 const POPUP_DELAY_MS = 1200;
 
@@ -111,13 +114,16 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
     const sliceAngle = 360 / slices.length;
 
     // Slice 0 is centred under the pointer at rotation 0. Stop somewhere
-    // inside the chosen slice, not always dead centre.
-    const stopAt = -(index + (Math.random() - 0.5) * 0.7) * sliceAngle;
+    // inside the chosen slice, not always dead centre, and leave enough room
+    // that rolling too far never reaches the next slice.
+    const stopAt = -(index - 0.1 + Math.random() * 0.45) * sliceAngle;
+    const tooFar = Math.min(8, sliceAngle * 0.3);
     const from = rotation.current;
     const distance = FULL_TURNS * 360 + ((((stopAt - from) % 360) + 360) % 360);
 
     const still = prefersStill();
-    const duration = still ? 1 : SPIN_MS;
+    const spinMs = still ? 1 : SPIN_MS;
+    const turnBackMs = still ? 1 : TURN_BACK_MS;
     const startedAt = performance.now();
     const dividersPassed = (angle: number) =>
       Math.floor(angle / sliceAngle + 0.5);
@@ -128,18 +134,28 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
     setSpinning(true);
 
     function frame(now: number) {
-      const progress = Math.min(1, Math.max(0, now - startedAt) / duration);
-      const eased = ease(progress);
-      const angle = from + distance * eased;
+      const elapsed = Math.max(0, now - startedAt);
+      const spun = Math.min(1, elapsed / spinMs);
+      const turnedBack = Math.min(
+        1,
+        Math.max(0, elapsed - spinMs) / turnBackMs,
+      );
+      const angle =
+        from +
+        (distance + tooFar) * ease(spun) -
+        (tooFar * (1 - Math.cos(Math.PI * turnedBack))) / 2;
       wheel!.style.transform = `rotate(${angle}deg)`;
-      shiftColors(wheel!.parentElement!, Math.round(eased * COLOR_SHIFTS));
+      shiftColors(
+        wheel!.parentElement!,
+        Math.min(COLOR_SHIFTS, Math.floor(elapsed / COLOR_SHIFT_MS)),
+      );
 
       if (dividersPassed(angle) !== passed) {
         passed = dividersPassed(angle);
         if (!still && readCookie(MUTED_COOKIE) !== "1") playTick();
       }
 
-      if (progress < 1) {
+      if (turnedBack < 1) {
         requestAnimationFrame(frame);
         return;
       }
