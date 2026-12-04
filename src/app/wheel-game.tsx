@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { burst, playTick, unlockSound } from "./effects";
 import { Icon, OptionIcon } from "./option-icon";
 import { readCookie, useCookie, writeCookie } from "./use-cookie";
@@ -33,9 +33,24 @@ function prefersStill() {
   return matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Picks up speed quickly, then slows down smoothly to a stop. */
-function ease(progress: number) {
-  return 1 - (1 - progress ** 1.3) ** 3;
+/** How fast a drag has to end to spin the wheel, in degrees per millisecond. */
+const THROW_SPEED = 0.08;
+
+/**
+ * Slows down smoothly to a stop. A thrown wheel is already moving, otherwise it
+ * has to pick up speed first.
+ */
+function ease(progress: number, thrown: boolean) {
+  return 1 - (1 - progress ** (thrown ? 1 : 1.3)) ** 3;
+}
+
+/** The mouse or finger's angle around the middle of the wheel. */
+function dragAngle(event: PointerEvent<HTMLElement>) {
+  const { left, top, width, height } =
+    event.currentTarget.getBoundingClientRect();
+  const x = event.clientX - left - width / 2;
+  const y = event.clientY - top - height / 2;
+  return (Math.atan2(y, x) * 180) / Math.PI;
 }
 
 /** The pointer's angle after a peg knocks it: it wobbles, then settles. */
@@ -73,6 +88,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
   const [result, setResult] = useState<Spin | null>(null);
   const [spinning, setSpinning] = useState(false);
   const rotation = useRef(0);
+  const drag = useRef<{ angle: number; time: number; speed: number }>(null);
   const wheelRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<SVGSVGElement>(null);
   const popupRef = useRef<HTMLDialogElement>(null);
@@ -106,7 +122,40 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
     };
   }, [landed]);
 
-  function spin() {
+  function startDrag(event: PointerEvent<HTMLElement>) {
+    if (result || soldOut || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { angle: dragAngle(event), time: event.timeStamp, speed: 0 };
+  }
+
+  function moveDrag(event: PointerEvent<HTMLElement>) {
+    const last = drag.current;
+    if (!last) return;
+    const angle = dragAngle(event);
+    // The shorter way round, for when the angle jumps from 180 to -180.
+    const turned = ((angle - last.angle + 540) % 360) - 180;
+    const speed = turned / Math.max(1, event.timeStamp - last.time);
+    drag.current = {
+      angle,
+      time: event.timeStamp,
+      speed: (last.speed + speed) / 2,
+    };
+    rotation.current += turned;
+    wheelRef.current!.style.transform = `rotate(${rotation.current}deg)`;
+  }
+
+  function endDrag(event: PointerEvent<HTMLElement>) {
+    const last = drag.current;
+    drag.current = null;
+    // Holding still before letting go isn't a throw.
+    if (!last || event.timeStamp - last.time > 80) return;
+    if (Math.abs(last.speed) >= THROW_SPEED) {
+      spin(last.speed < 0 ? -1 : 1, true);
+    }
+  }
+
+  /** Spins clockwise for direction 1, anticlockwise for -1. */
+  function spin(direction: 1 | -1 = 1, thrown = false) {
     const wheel = wheelRef.current;
     // The previous result has to be closed first.
     if (result || !wheel) return;
@@ -122,10 +171,12 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
     // Slice 0 is centred under the pointer at rotation 0. Stop somewhere
     // inside the chosen slice, not always dead centre, and leave enough room
     // that rolling too far never reaches the next slice.
-    const stopAt = -(index + 0.05 + Math.random() * 0.35) * sliceAngle;
+    const offCentre = direction * (0.05 + Math.random() * 0.35);
+    const stopAt = -(index + offCentre) * sliceAngle;
     const tooFar = Math.min(12, sliceAngle * 0.5);
     const from = rotation.current;
-    const distance = FULL_TURNS * 360 + ((((stopAt - from) % 360) + 360) % 360);
+    const toStop = (direction * (stopAt - from)) % 360;
+    const distance = FULL_TURNS * 360 + ((toStop + 360) % 360);
 
     const still = prefersStill();
     const spinMs = still ? 1 : SPIN_MS;
@@ -147,10 +198,10 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
         1,
         Math.max(0, elapsed - spinMs) / turnBackMs,
       );
-      const angle =
-        from +
-        (distance + tooFar) * ease(spun) -
+      const turned =
+        (distance + tooFar) * ease(spun, thrown) -
         (tooFar * (1 - Math.cos(Math.PI * turnedBack))) / 2;
+      const angle = from + direction * turned;
       wheel!.style.transform = `rotate(${angle}deg)`;
       shiftColors(
         wheel!.parentElement!,
@@ -166,7 +217,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
         if (!still && readCookie(MUTED_COOKIE) !== "1") playTick();
       }
       if (!still) {
-        pointerRef.current!.style.rotate = `${pointerSwing(now - knockedAt)}deg`;
+        pointerRef.current!.style.rotate = `${direction * pointerSwing(now - knockedAt)}deg`;
       }
 
       if (turnedBack < 1) {
@@ -210,6 +261,14 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
           winner={landed?.index}
           hideLabels={hideLabels}
         />
+        {/* Catches the mouse or finger, so the wheel can be thrown. */}
+        <div
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={() => (drag.current = null)}
+          className={`absolute inset-[4%] touch-none rounded-full select-none ${result || soldOut ? "" : "cursor-grab active:cursor-grabbing"}`}
+        />
 
         <svg
           ref={pointerRef}
@@ -236,7 +295,7 @@ export function WheelGame({ savedSettings, savedWon, savedHideLabels }: Props) {
 
         <button
           type="button"
-          onClick={spin}
+          onClick={() => spin()}
           aria-disabled={result !== null}
           disabled={soldOut}
           className="spin-button"
